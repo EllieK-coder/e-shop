@@ -32,6 +32,18 @@ form.addEventListener("submit", async (event) => {
     const result = await response.json();
 
     if (response.ok) {
+      // Move the guest cart into the database, then clear it
+      const guestCart = JSON.parse(localStorage.getItem("cart")) ?? [];
+
+      if (guestCart.length > 0) {
+        await fetch("api/cart_sync.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(guestCart),
+        });
+        localStorage.removeItem("cart");
+      }
+
       window.location.href = "index.html";
     } else {
       formMessage.textContent = result.error;

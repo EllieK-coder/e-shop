@@ -38,10 +38,10 @@ if ($method === "PUT") {
     if ($quantity <= 0) {
         // 0 or less = remove the item
         $stmt = $pdo->prepare("DELETE FROM cart_items WHERE user_id = ? AND product_id = ?");
-        $stmt->execute([$userId, $productId]);
+        $stmt->execute([$_SESSION["user_id"], $productId]);
     } else {
         $stmt = $pdo->prepare("UPDATE cart_items SET quantity = ? WHERE user_id = ? AND product_id = ?");
-        $stmt->execute([$quantity, $userId, $productId]);
+        $stmt->execute([$quantity, $_SESSION["user_id"], $productId]);
     }
     echo json_encode(["message" => "Cart updated."]);
     exit;
