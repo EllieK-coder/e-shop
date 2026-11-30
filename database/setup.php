@@ -2,6 +2,10 @@
 require __DIR__ . "/../api/db.php";
 
 // Start fresh every time this script runs.
+// Child tables first (they point at the others).
+$pdo->exec("DROP TABLE IF EXISTS order_items");
+$pdo->exec("DROP TABLE IF EXISTS orders");
+$pdo->exec("DROP TABLE IF EXISTS cart_items");
 $pdo->exec("DROP TABLE IF EXISTS products");
 $pdo->exec("DROP TABLE IF EXISTS users");
 
@@ -27,6 +31,43 @@ $pdo->exec("
   )
 ");
 
+// What a user has in their cart right now
+$pdo->exec("
+  CREATE TABLE cart_items (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER NOT NULL,
+    product_id INTEGER NOT NULL,
+    quantity   INTEGER NOT NULL DEFAULT 1,
+    FOREIGN KEY (user_id) REFERENCES users(id),
+    FOREIGN KEY (product_id) REFERENCES products(id),
+    UNIQUE(user_id, product_id)
+  )
+");
+
+// One row per checkout
+$pdo->exec("
+  CREATE TABLE orders (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER NOT NULL,
+    total      REAL NOT NULL,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+  )
+");
+
+// The lines of each order
+$pdo->exec("
+  CREATE TABLE order_items (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    order_id   INTEGER NOT NULL,
+    product_id INTEGER NOT NULL,
+    quantity   INTEGER NOT NULL,
+    unit_price REAL NOT NULL,
+    FOREIGN KEY (order_id) REFERENCES orders(id),
+    FOREIGN KEY (product_id) REFERENCES products(id)
+  )
+");
+
 $products = [
   ["Wireless Headphones", 59.99, "Electronics", "https://picsum.photos/seed/headphones/400/300", "Over-ear Bluetooth headphones with 30h battery life.", 1],
   ["Mechanical Keyboard", 89.50, "Electronics", "https://picsum.photos/seed/keyboard/400/300", "RGB mechanical keyboard with brown switches.", 1],
@@ -47,5 +88,5 @@ foreach ($products as $product) {
   $stmt->execute($product);
 }
 
-echo "Created tables: products, users\n";
+echo "Created tables: products, users, cart_items, orders, order_items\n";
 echo "Inserted " . count($products) . " products\n";
