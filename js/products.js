@@ -1,13 +1,4 @@
-   // Products now come from the PHP API (api/products.php).
-   let products = [];
-
-   async function loadProducts() {
-     const response = await fetch("api/products.php");
-
-     if (!response.ok) {
-       throw new Error(`Could not load products (HTTP ${response.status})`);
-     }
-
-     products = await response.json();
-     return products;
-   }
+// Products currently loaded on this page.
+// app.js fills it page by page, product.js with the one product shown.
+// cart.js reads it when a guest adds to cart.
+let products = [];

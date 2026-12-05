@@ -30,21 +30,30 @@ function displayProductDetails(product) {
   addToCartBtn.addEventListener("click", () => addToCart(product.id));
 }
 
+function showNotFound() {
+  productDetail.innerHTML = `
+    <p class="empty-message">
+      Product not found. <a href="index.html">Back to products</a>
+    </p>
+  `;
+}
+
+// Ask the server for just this one product
 async function initProductPage() {
+  const id = getProductIdFromURL();
+
   try {
-    await loadProducts();
+    const response = await fetch(`api/product.php?id=${id}`);
 
-    const product = products.find((p) => p.id === getProductIdFromURL());
-
-    if (product) {
-      displayProductDetails(product);
-    } else {
-      productDetail.innerHTML = `
-        <p class="empty-message">
-          Product not found. <a href="index.html">Back to products</a>
-        </p>
-      `;
+    if (response.status === 404) {
+      showNotFound();
+      return;
     }
+    if (!response.ok) throw new Error(`Could not load product (HTTP ${response.status})`);
+
+    const product = await response.json();
+    products = [product];   // so cart.js can find it when a guest clicks Add to cart
+    displayProductDetails(product);
   } catch (error) {
     console.error(error);
     productDetail.innerHTML = '<p class="empty-message">Sorry, this product could not be loaded.</p>';

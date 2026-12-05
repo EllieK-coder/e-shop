@@ -84,12 +84,12 @@ Stack: HTML, CSS, JavaScript → PHP + MySQL → React
 
 **I learned:** relational data, transactions, connecting front-end state to the back end
 
-### 9. Pagination
-- [ ] `products.php?page=2&limit=12`
-- [ ] "Load more" button (or infinite scroll)
-- [ ] Keep filters working with pagination
+### 9. Pagination ✅
+- [x] `products.php?page=2&limit=12`
+- [x] "Load more" button (or infinite scroll)
+- [x] Keep filters working with pagination
 
-**I will learn:** query params, `LIMIT/OFFSET`, `IntersectionObserver` (for infinite scroll)
+**I learned:** query params, `LIMIT/OFFSET`, `IntersectionObserver` (for infinite scroll)
 
 ### 10. Admin panel
 - [ ] Admin role check
