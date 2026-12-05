@@ -369,3 +369,43 @@ a {
   cursor: pointer;
   color: inherit;
 }
+/* ===== Checkout link in the cart panel ===== */
+.checkout-link {
+  display: block;
+  text-align: center;
+  margin-top: 1rem;
+}
+/* ===== My orders ===== */
+.orders-list {
+  max-width: 600px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.order-card {
+  padding: 1.5rem;
+  background: var(--color-surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.order-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.order-date {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+/* Product name on the left, price on the right */
+.order-card .cart-item,
+.checkout-summary .cart-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}

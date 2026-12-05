@@ -10,13 +10,10 @@
   <header class="navbar">
     <a href="index.html" class="logo">eShop</a>
     <nav>
-    <nav>
-      <a href="#">Products</a>
+      <a href="index.html">Products</a>
       <a href="#" id="cart-link" class="cart-link">Cart (<span id="cart-count">0</span>)</a>
       <span id="auth-links" class="auth-links"></span>
     </nav>
-
-        </nav>
   </header>
 
   <main class="container">
@@ -44,13 +41,14 @@
     <section id="product-grid" class="product-grid"></section>
   </main>
 
-    <aside id="cart-panel" class="cart-panel">
+  <aside id="cart-panel" class="cart-panel">
     <div class="cart-header">
       <h2>Your cart</h2>
       <button id="cart-close" class="close-btn" aria-label="Close cart">✕</button>
     </div>
     <ul id="cart-items" class="cart-items"></ul>
     <p class="cart-total">Total: <strong id="cart-total">0,00 €</strong></p>
+    <a href="checkout.html" class="add-to-cart-btn checkout-link">Checkout</a>
   </aside>
 
   <footer class="footer">
@@ -64,4 +62,3 @@
   <script src="js/auth.js"></script>
 </body>
 </html>
-

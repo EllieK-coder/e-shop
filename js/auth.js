@@ -1,9 +1,9 @@
-// Shared by every page: shows Login/Register or "Hi, name · Logout" in the navbar.
+// Shared by every page: shows Login/Register or "Hi, name · My orders · Logout" in the navbar.
 const authLinks = document.querySelector("#auth-links");
 
 async function getCurrentUser() {
-   const response = await fetch("api/me.php");
-     return response.json();
+  const response = await fetch("api/me.php");
+  return response.json();
 }
 
 async function logout(event) {
@@ -18,9 +18,10 @@ async function renderAuthLinks() {
   try {
     const user = await getCurrentUser();
 
-     if (user.loggedIn) { 
+    if (user.loggedIn) {
       authLinks.innerHTML = `
         <span class="user-name"></span>
+        <a href="orders.html">My orders</a>
         <a href="#" id="logout-link">Logout</a>
       `;
       authLinks.querySelector(".user-name").textContent = `Hi, ${user.name}`;

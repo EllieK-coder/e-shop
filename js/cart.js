@@ -14,25 +14,67 @@ const priceFormatter = new Intl.NumberFormat("el-GR", {
   currency: "EUR",
 });
 
-/* ===== Cart ===== */
+/* ===== Cart state ===== */
 
-function getCart() {
-  return JSON.parse(localStorage.getItem("cart")) || [];
+// The current cart, from the database (logged in) or localStorage (guest).
+let cart = [];
+let loggedIn = false;
+
+// One request answers two questions: are we logged in, and what is in the cart?
+async function loadCart() {
+  try {
+    const response = await fetch("api/cart.php");
+
+    if (response.ok) {
+      loggedIn = true;
+      cart = await response.json();
+    } else {
+      // 401 = guest, so use the browser's cart
+      loggedIn = false;
+      cart = JSON.parse(localStorage.getItem("cart")) || [];
+    }
+  } catch (error) {
+    console.error(error);
+    loggedIn = false;
+    cart = JSON.parse(localStorage.getItem("cart")) || [];
+  }
+
+  updateCartCount();
+  renderCart();
 }
 
-// Every cart change goes through here, so storage, navbar and panel stay in sync.
-function saveCart(cart) {
+function getCart() {
+  return cart;
+}
+
+// Guests only: save to localStorage and refresh the navbar and panel.
+function saveCart(newCart) {
+  cart = newCart;
   localStorage.setItem("cart", JSON.stringify(cart));
   updateCartCount();
   renderCart();
 }
 
-async function addToCart(productId) {
-  // Only logged-in users can buy (uni brief).
-  const user = await getCurrentUser();
+// Logged in only: send a change to the cart API, then reload the cart from it.
+async function sendCartRequest(method, body) {
+  const response = await fetch("api/cart.php", {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
 
-  if (!user.loggedIn) {
-    window.location.href = "login.html";
+  if (!response.ok) {
+    console.error(`Cart request failed (HTTP ${response.status})`);
+  }
+
+  await loadCart();
+}
+
+/* ===== Cart actions ===== */
+
+async function addToCart(productId) {
+  if (loggedIn) {
+    await sendCartRequest("POST", { productId });
     return;
   }
 
@@ -42,7 +84,6 @@ async function addToCart(productId) {
     return;
   }
 
-  const cart = getCart();
   const existingItem = cart.find((item) => item.id === productId);
 
   if (existingItem) {
@@ -54,36 +95,54 @@ async function addToCart(productId) {
   saveCart(cart);
 }
 
-function removeFromCart(productId) {
-  const cart = getCart().filter((item) => item.id !== productId);
-  saveCart(cart);
+async function removeFromCart(productId) {
+  if (loggedIn) {
+    await sendCartRequest("DELETE", { productId });
+    return;
+  }
+
+  saveCart(cart.filter((item) => item.id !== productId));
 }
 
-function changeQuantity(productId, amount) {
-  const cart = getCart();
+async function changeQuantity(productId, amount) {
   const item = cart.find((i) => i.id === productId);
   if (!item) return;
 
-  item.quantity += amount;
+  const newQuantity = item.quantity + amount;
 
-  if (item.quantity <= 0) {
+  if (loggedIn) {
+    // The API removes the item when the quantity is 0 or less
+    await sendCartRequest("PUT", { productId, quantity: newQuantity });
+    return;
+  }
+
+  if (newQuantity <= 0) {
     removeFromCart(productId);
     return;
   }
 
+  item.quantity = newQuantity;
   saveCart(cart);
 }
 
 function clearCart() {
-  saveCart([]);
+  if (loggedIn) {
+    cart = [];
+    updateCartCount();
+    renderCart();
+  } else {
+    saveCart([]);
+  }
 }
 
+/* ===== Totals and display ===== */
+
 function totalCartItems() {
-  return getCart().reduce((sum, item) => sum + item.quantity, 0);
+  return cart.reduce((sum, item) => sum + item.quantity, 0);
 }
 
 function totalCartPrice() {
-  return getCart().reduce((sum, item) => sum + item.price * item.quantity, 0);
+  return cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
 }
 
 function updateCartCount() {
@@ -91,8 +150,6 @@ function updateCartCount() {
 }
 
 function renderCart() {
-  const cart = getCart();
-
   if (cart.length === 0) {
     cartItems.innerHTML = "<li>Your cart is empty.</li>";
   } else {
@@ -119,15 +176,13 @@ function renderCart() {
 
 /* ===== Cart start ===== */
 
-updateCartCount();
-
 cartLink.addEventListener("click", (event) => {
   event.preventDefault();
   cartPanel.classList.toggle("open");
-    cartClose.addEventListener("click", () => {
-    cartPanel.classList.remove("open");
-  });
-  renderCart();
+});
+
+cartClose.addEventListener("click", () => {
+  cartPanel.classList.remove("open");
 });
 
 cartItems.addEventListener("click", (event) => {
@@ -141,3 +196,6 @@ cartItems.addEventListener("click", (event) => {
   if (action === "decrease") changeQuantity(id, -1);
   if (action === "remove") removeFromCart(id);
 });
+
+// Fill the cart once when the page opens
+loadCart();
