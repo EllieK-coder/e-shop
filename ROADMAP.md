@@ -76,14 +76,13 @@ Stack: HTML, CSS, JavaScript → PHP + MySQL → React
 - [x] Protect pages that need login
 
 **I learned:** POST requests with fetch, `php://input`, PHP sessions and cookies, `password_hash` / `password_verify`, HTTP status codes, XSS and `textContent`
-
-## 8. Server-side cart and checkout ⬅️ current
+## 8. Server-side cart and checkout ✅
 - [x] `cart_items`, `orders`, `order_items` tables
 - [x] Sync the localStorage cart to the DB on login
-- [ ] Checkout form → creates an order
-- [ ] "My orders" page
+- [x] Checkout form → creates an order
+- [x] "My orders" page
 
-**I will learn:** relational data, transactions, connecting front-end state to the back end
+**I learned:** relational data, transactions, connecting front-end state to the back end
 
 ### 9. Pagination
 - [ ] `products.php?page=2&limit=12`
