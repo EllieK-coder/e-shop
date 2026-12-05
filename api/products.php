@@ -9,17 +9,58 @@ $page  = max(1, (int) ($_GET["page"] ?? 1));
 $limit = min(50, max(1, (int) ($_GET["limit"] ?? 12)));
 $offset = ($page - 1) * $limit;
 
-// How many products exist in total (to know if there's more)
-$total = (int) $pdo->query("SELECT COUNT(*) FROM products")->fetchColumn();
+// Filters from the URL
+$search   = trim($_GET["search"] ?? "");
+$category = $_GET["category"] ?? "all";
+$sort     = $_GET["sort"] ?? "default";
 
+$where  = [];   // SQL conditions, e.g. "category = ?"
+$params = [];   // the values for their ? marks, in the same order
+
+if ($search !== "") {
+    $where[]  = "name LIKE ?";
+    $params[] = "%" . $search . "%";
+}
+
+if ($category !== "all") {
+    $where[]  = "category = ?";
+    $params[] = $category;
+}
+
+// ["name LIKE ?", "category = ?"]  →  "WHERE name LIKE ? AND category = ?"
+$whereSql = count($where) > 0 ? "WHERE " . implode(" AND ", $where) : "";
+
+// Sort: only these fixed options can reach the SQL (never the user's text)
+$sortOptions = [
+    "default"    => "id",
+    "price-asc"  => "price ASC",
+    "price-desc" => "price DESC",
+    "name-asc"   => "name ASC",
+    "name-desc"  => "name DESC",
+];
+$orderSql = $sortOptions[$sort] ?? "id";   // unknown value → default
+
+// How many products match the filters (for "hasMore" and "X found")
+$countStmt = $pdo->prepare("SELECT COUNT(*) FROM products $whereSql");
+$countStmt->execute($params);
+$total = (int) $countStmt->fetchColumn();
+
+// One page of matching products
 $stmt = $pdo->prepare("
     SELECT id, name, price, category, image, description, in_stock AS inStock
     FROM products
-    ORDER BY id
+    $whereSql
+    ORDER BY $orderSql
     LIMIT ? OFFSET ?
 ");
-$stmt->bindValue(1, $limit, PDO::PARAM_INT);
-$stmt->bindValue(2, $offset, PDO::PARAM_INT);
+
+// Filter values first: positions 1, 2, ...
+foreach ($params as $i => $value) {
+    $stmt->bindValue($i + 1, $value);
+}
+// Then LIMIT and OFFSET: the next two positions
+$stmt->bindValue(count($params) + 1, $limit, PDO::PARAM_INT);
+$stmt->bindValue(count($params) + 2, $offset, PDO::PARAM_INT);
 $stmt->execute();
 $products = $stmt->fetchAll();
 
