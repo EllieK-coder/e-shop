@@ -424,3 +424,12 @@ a {
   justify-content: space-between;
   gap: 1rem;
 }
+/* ===== Load more ===== */
+.load-more-btn {
+  display: block;
+  margin: 2rem auto 0;
+}
+
+.load-more-btn[hidden] {
+  display: none;
+}

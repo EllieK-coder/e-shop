@@ -1,10 +1,15 @@
-// Shop page. Needs products.js (data) and cart.js (cart + priceFormatter) loaded first.
+// Shop page. Needs products.js (the shared `products` array) and cart.js (cart + priceFormatter) loaded first.
 
 const grid = document.querySelector("#product-grid");
 const searchInput = document.querySelector("#search-input");
 const categorySelect = document.querySelector("#category-select");
 const sortSelect = document.querySelector("#sort-select");
 const resultsCount = document.querySelector("#results-count");
+const loadMoreButton = document.querySelector("#load-more-btn");
+
+const PAGE_SIZE = 8;
+let currentPage = 1;
+let hasMore = false;
 
 /* ===== Products ===== */
 
@@ -30,74 +35,95 @@ function createProductCard(product) {
   `;
 }
 
-function renderProducts(list) {
-  resultsCount.textContent = `${list.length} ${list.length === 1 ? "product" : "products"} found`;
+// Ask the server for one page, using whatever the controls are set to
+async function fetchProducts(page) {
+  const params = new URLSearchParams({
+    page: page,
+    limit: PAGE_SIZE,
+    search: searchInput.value.trim(),
+    category: categorySelect.value,
+    sort: sortSelect.value,
+  });
 
-  if (list.length === 0) {
-    grid.innerHTML = '<p class="empty-message">No products found</p>';
-    return;
-  }
-
-  grid.innerHTML = list.map(createProductCard).join("");
+  const response = await fetch(`api/products.php?${params.toString()}`);
+  if (!response.ok) throw new Error(`Could not load products (HTTP ${response.status})`);
+  return response.json();
 }
 
-function fillCategoryOptions() {
-  const categories = [...new Set(products.map((product) => product.category))];
+function updateResults(total) {
+  resultsCount.textContent = `${total} ${total === 1 ? "product" : "products"} found`;
+  loadMoreButton.hidden = !hasMore;
+}
+
+// Page 1: REPLACES the grid (first load, or any filter change)
+async function resetAndLoad() {
+  currentPage = 1;
+  grid.innerHTML = '<p class="empty-message">Loading products…</p>';
+
+  try {
+    const data = await fetchProducts(currentPage);
+    products = data.products;   // cart.js looks products up in this array
+    hasMore = data.hasMore;
+
+    grid.innerHTML = products.length > 0
+      ? products.map(createProductCard).join("")
+      : '<p class="empty-message">No products found</p>';
+
+    updateResults(data.total);
+  } catch (error) {
+    console.error(error);
+    grid.innerHTML = '<p class="empty-message">Sorry, products could not be loaded.</p>';
+    loadMoreButton.hidden = true;
+  }
+}
+
+// Next page: ADDS to the grid
+async function loadMore() {
+  loadMoreButton.disabled = true;
+
+  try {
+    const data = await fetchProducts(currentPage + 1);
+    currentPage += 1;
+    products = [...products, ...data.products];   // cart.js looks products up in this array
+    hasMore = data.hasMore;
+
+    grid.insertAdjacentHTML("beforeend", data.products.map(createProductCard).join(""));
+    updateResults(data.total);
+  } catch (error) {
+    console.error(error);
+  } finally {
+    loadMoreButton.disabled = false;
+  }
+}
+
+async function fillCategoryOptions() {
+  const response = await fetch("api/categories.php");
+  const categories = await response.json();
 
   categorySelect.innerHTML += categories
     .map((category) => `<option value="${category}">${category}</option>`)
     .join("");
 }
 
-function sortProducts(list, sortBy) {
-  const sorted = [...list];
-
-  switch (sortBy) {
-    case "price-asc":
-      return sorted.sort((a, b) => a.price - b.price);
-    case "price-desc":
-      return sorted.sort((a, b) => b.price - a.price);
-    case "name-asc":
-      return sorted.sort((a, b) => a.name.localeCompare(b.name));
-    case "name-desc":
-      return sorted.sort((a, b) => b.name.localeCompare(a.name));
-    default:
-      return sorted;
-  }
-}
-
-function applyFilters() {
-  const query = searchInput.value.trim().toLowerCase();
-  const category = categorySelect.value;
-
-  const results = products.filter((product) => {
-    const matchesSearch = product.name.toLowerCase().includes(query);
-    const matchesCategory = category === "all" || product.category === category;
-    return matchesSearch && matchesCategory;
-  });
-
-  renderProducts(sortProducts(results, sortSelect.value));
-}
-
 /* ===== Start ===== */
-async function init() {
-  grid.innerHTML = '<p class="empty-message">Loading products…</p>';
 
-  try {
-    await loadProducts();
-    fillCategoryOptions();
-    renderProducts(products);
-  } catch (error) {
-    console.error(error);
-    grid.innerHTML = '<p class="empty-message">Sorry, products could not be loaded.</p>';
-  }
+async function init() {
+  await fillCategoryOptions();
+  await resetAndLoad();
 }
 
 init();
 
-searchInput.addEventListener("input", applyFilters);
-categorySelect.addEventListener("change", applyFilters);
-sortSelect.addEventListener("change", applyFilters);
+// Wait until typing pauses for 300 ms, then ask the server once
+let searchTimer;
+searchInput.addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(resetAndLoad, 300);
+});
+
+categorySelect.addEventListener("change", resetAndLoad);
+sortSelect.addEventListener("change", resetAndLoad);
+loadMoreButton.addEventListener("click", loadMore);
 
 // One listener for the whole grid: the button adds to cart, anywhere else on a card opens its page.
 grid.addEventListener("click", (event) => {
