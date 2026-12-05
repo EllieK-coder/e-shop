@@ -77,9 +77,9 @@ Stack: HTML, CSS, JavaScript → PHP + MySQL → React
 
 **I learned:** POST requests with fetch, `php://input`, PHP sessions and cookies, `password_hash` / `password_verify`, HTTP status codes, XSS and `textContent`
 
-### 8. Server-side cart and checkout
-- [ ] `cart_items`, `orders`, `order_items` tables
-- [ ] Sync the localStorage cart to the DB on login
+## 8. Server-side cart and checkout ⬅️ current
+- [x] `cart_items`, `orders`, `order_items` tables
+- [x] Sync the localStorage cart to the DB on login
 - [ ] Checkout form → creates an order
 - [ ] "My orders" page
 
