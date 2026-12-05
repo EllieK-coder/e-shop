@@ -375,6 +375,21 @@ a {
   text-align: center;
   margin-top: 1rem;
 }
+
+/* ===== Checkout ===== */
+.checkout-title {
+  text-align: center;
+}
+
+.checkout-summary {
+  max-width: 420px;
+  margin: 0 auto 1.5rem;
+  padding: 1.5rem 2rem;
+  background: var(--color-surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
 /* ===== My orders ===== */
 .orders-list {
   max-width: 600px;
